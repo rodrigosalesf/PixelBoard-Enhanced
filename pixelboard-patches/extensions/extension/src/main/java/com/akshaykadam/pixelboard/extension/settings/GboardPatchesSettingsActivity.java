@@ -3247,6 +3247,37 @@ public final class GboardPatchesSettingsActivity extends Activity
                     }
                 }));
 
+        final String[] glassValues = {"off", "frosted", "lens", "aurora"};
+        final String[] glassLabels = {
+                text(R.string.pixelboard_glass_off),
+                text(R.string.pixelboard_glass_frosted),
+                text(R.string.pixelboard_glass_lens),
+                text(R.string.pixelboard_glass_aurora)
+        };
+        String glassPreference;
+        try {
+            glassPreference = patchesPrefs == null ? "off" : patchesPrefs.getString(
+                    com.akshaykadam.pixelboard.extension.keyboard.GlassMode.PREF, "off");
+        } catch (ClassCastException ignored) {
+            glassPreference = "off";
+        }
+        final String selectedGlass = com.akshaykadam.pixelboard.extension.keyboard.GlassMode
+                .parse(glassPreference).value;
+        int glassIndex = Arrays.asList(glassValues).indexOf(selectedGlass);
+        uiRows.add(new GboardPatchesSettingsContract.SelectorRow(
+                text(R.string.pixelboard_glass_title),
+                text(R.string.pixelboard_glass_summary),
+                glassLabels[Math.max(0, glassIndex)],
+                patchesPrefs != null,
+                () -> showChoiceDialog(text(R.string.pixelboard_glass_title),
+                        glassLabels, glassValues, selectedGlass, null, null, value -> {
+                            if (patchesPrefs != null && patchesPrefs.edit().putString(
+                                    com.akshaykadam.pixelboard.extension.keyboard.GlassMode.PREF,
+                                    value).commit()) {
+                                renderCurrentScreenSafely();
+                            }
+                        })));
+
         uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 GboardSettingsText.get(context, R.string.gboard_patches_frequently_used_emojis_title),
                 GboardSettingsText.get(context, R.string.gboard_patches_frequently_used_emojis_summary),

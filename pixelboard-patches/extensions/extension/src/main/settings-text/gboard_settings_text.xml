@@ -2993,4 +2993,28 @@
         <translation locale="th">นำเข้าไม่สำเร็จ: %1$s</translation>
         <translation locale="uk">Помилка імпорту: %1$s</translation>
     </string>
+    <string name="pixelboard_glass_title">
+        <translation locale="en">Experimental glass</translation>
+        <translation locale="pt">Vidro experimental</translation>
+    </string>
+    <string name="pixelboard_glass_summary">
+        <translation locale="en">Choose a material for the keyboard background. Window blur is device dependent; the lens uses an internal colour field.</translation>
+        <translation locale="pt">Escolha um material para o fundo do teclado. O desfoque depende do aparelho; a lente usa um campo de cores interno.</translation>
+    </string>
+    <string name="pixelboard_glass_off">
+        <translation locale="en">Original (off)</translation>
+        <translation locale="pt">Original (desativado)</translation>
+    </string>
+    <string name="pixelboard_glass_frosted">
+        <translation locale="en">Adaptive Frosted Glass</translation>
+        <translation locale="pt">Adaptive Frosted Glass</translation>
+    </string>
+    <string name="pixelboard_glass_lens">
+        <translation locale="en">Liquid Glass Shader</translation>
+        <translation locale="pt">Liquid Glass Shader</translation>
+    </string>
+    <string name="pixelboard_glass_aurora">
+        <translation locale="en">Aurora Dynamic Glass</translation>
+        <translation locale="pt">Aurora Dynamic Glass</translation>
+    </string>
 </settings-text>

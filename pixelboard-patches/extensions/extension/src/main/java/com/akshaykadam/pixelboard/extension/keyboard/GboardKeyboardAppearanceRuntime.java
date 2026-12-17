@@ -190,6 +190,9 @@ public final class GboardKeyboardAppearanceRuntime {
         private boolean needsApply;
         private boolean inverted;
         private boolean translucent;
+        private GlassMode glassMode = GlassMode.OFF;
+        private boolean windowBlurActive;
+        private final ExperimentalWindowBlur windowBlur = new ExperimentalWindowBlur();
         private boolean menuShadowSuppressed;
         private int ambientShadowColor;
         private int spotShadowColor;
@@ -221,6 +224,11 @@ public final class GboardKeyboardAppearanceRuntime {
                 observer.removeOnPreDrawListener(this);
             }
             observer = null;
+            windowBlur.release();
+            windowBlurActive = false;
+            if (appliedBackground instanceof ExperimentalGlassSurface) {
+                appliedBackground.setVisible(false, false);
+            }
         }
 
         @Override
@@ -230,31 +238,53 @@ public final class GboardKeyboardAppearanceRuntime {
                 return true;
             }
             int previousTopPadding = base.getPaddingTop();
-            if (needsApply || (inverted && base.getBackground() != appliedBackground)) {
+            GlassMode requested;
+            try {
+                requested = GlassMode.parse(preferences(base.getContext())
+                        .getString(GlassMode.PREF, GlassMode.OFF.value));
+            } catch (RuntimeException ignored) {
+                requested = GlassMode.OFF;
+            }
+            boolean blur = windowBlur.update(base, requested == GlassMode.FROSTED);
+            boolean changed = requested != glassMode || blur != windowBlurActive;
+            if (needsApply || changed
+                    || ((inverted || glassMode != GlassMode.OFF)
+                        && base.getBackground() != appliedBackground)) {
                 needsApply = false;
-                apply(base);
+                apply(base, requested, blur, changed);
             }
             updateOutline(base, inverted);
             updateMenuShadow(base);
             return previousTopPadding == base.getPaddingTop();
         }
 
-        private void apply(View base) {
+        private void apply(View base, GlassMode requested, boolean blur, boolean modeChanged) {
             Context context = base.getContext();
-            boolean invert = hasInvertedCorners(context);
+            // Experimental material owns the backdrop shape; preserve the user's original
+            // corner preference and restore it when the experiment is disabled.
+            boolean invert = requested == GlassMode.OFF && hasInvertedCorners(context);
             boolean useTranslucency = GboardCustomThemeManager.hasTranslucentKeyboardSurface(context);
             Drawable current = base.getBackground();
             boolean replacedByHost = current != appliedBackground;
             if (replacedByHost) {
                 nativeBackground = current;
             }
-            if (inverted == invert && translucent == useTranslucency && !replacedByHost) {
+            if (!modeChanged && inverted == invert && translucent == useTranslucency
+                    && !replacedByHost && (appliedBackground == null || appliedBackground.isVisible())) {
                 return;
             }
             Drawable background = useTranslucency && isStockBackdrop(nativeBackground)
                     ? null : nativeBackground;
             int radius = 0;
-            if (invert) {
+            if (requested != GlassMode.OFF) {
+                int themeColor = KeyboardThemeColors.extractKeyboardBackgroundColor(base);
+                if (appliedBackground instanceof ExperimentalGlassSurface && !replacedByHost) {
+                    // Reuse the original base colour when the owned background is not sampled.
+                    base.setBackground(nativeBackground);
+                    themeColor = KeyboardThemeColors.extractKeyboardBackgroundColor(base);
+                }
+                background = new ExperimentalGlassSurface(base, requested, themeColor, blur, nativeBackground);
+            } else if (invert) {
                 radius = Math.round((float) GboardExpressiveLookSettings.TOP_CORNER_RADIUS_DP
                         * base.getResources().getDisplayMetrics().density);
                 int fill = KeyboardThemeColors.extractKeyboardBackgroundColor(base);
@@ -268,6 +298,9 @@ public final class GboardKeyboardAppearanceRuntime {
                 base.setBackground(null);
                 background = new InvertedBackground(background, radius, fill);
             }
+            if (appliedBackground instanceof ExperimentalGlassSurface) {
+                appliedBackground.setVisible(false, false);
+            }
             base.setBackground(background);
             base.setPadding(padding.left, padding.top + radius, padding.right, padding.bottom);
             if (inverted && !invert) {
@@ -276,6 +309,8 @@ public final class GboardKeyboardAppearanceRuntime {
             inverted = invert;
             translucent = useTranslucency;
             appliedBackground = background;
+            glassMode = requested;
+            windowBlurActive = blur;
         }
 
         private void updateMenuShadow(View base) {
