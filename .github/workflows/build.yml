@@ -2,7 +2,7 @@ name: Build & Test PixelBoard Patches
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, experiment/liquid-glass-trimode ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -57,3 +57,4 @@ jobs:
         with:
           name: pixelboard-patches-bundle
           path: pixelboard-patches/patches/build/libs/*.mpp
+          if-no-files-found: error
