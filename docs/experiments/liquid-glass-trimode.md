@@ -9,14 +9,14 @@ No new permissions, capture APIs, external native libraries, hidden APIs or edit
 
 | Material | Implementation | Qualification |
 |---|---|---|
-| Adaptive Frosted Glass | Theme-matched tinted surface; requests Android 12+ compositor background blur only for an identifiable, already translucent IME window while cross-window blur is available. Otherwise an opaque gradient. | Must verify compositor behaviour on physical device. |
+| Adaptive Frosted Glass | Theme-matched tinted surface; requests Android 12+ compositor background blur only for an identifiable, already translucent and floating IME window while cross-window blur is available. Otherwise an opaque gradient. | Must verify compositor behaviour on physical device. |
 | Liquid Glass Shader | Android 13+ AGSL rounded-rect signed distance edge, displaced sampling of a bounded bitmap of the original **drawable only**, a procedural colour field and channel separation. Falls back to a gradient on unsupported GPU/API, power saver or shader failure. | Shader compilation and visual output require hardware runtime. |
 | Aurora Dynamic Glass | Theme hue blended with the Android dynamic accent where supported; animated sheen at 15 fps while visible, static if animations are disabled or power saver is active. | Device visual and energy tests outstanding. |
 
 The first experiment styles the common keyboard backdrop, not individual key lenses. A host
 theme may contain opaque child backgrounds that cover the experimental surface.
 The blur request does not change window flags, background or insets; it is rejected if an
-IME window cannot be safely located, if it is secure, opaque or blur is disabled. The original
+IME window cannot be safely located, if it is secure, opaque, non-floating or blur is disabled. The original
 theme blur radius is restored on detach or mode exit. The app does not read other apps' content.
 Native blur support does not guarantee that the underlying app draws below the IME.
 
@@ -45,3 +45,5 @@ Android platform: https://source.android.com/docs/core/display/window-blurs
 
 Local: mode policy can be checked independently of Android; full compilation/test is via
 the existing CI workflow. No physical device result or release APK is claimed by this commit.
+
+The host-independent mode policy was compiled with JDK 21 and passed 13 assertions locally. The settings XML also passed a unique-name check. These checks do not replace the Android CI build.
