@@ -10,8 +10,6 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import java.util.ArrayList;
-import java.util.List;
 
 final class LabKeyboard {
     interface Actions {
@@ -33,17 +31,16 @@ final class LabKeyboard {
         ctx=c; actions=a;
         mode=MaterialMode.load(c);
         view=new GlassSurface(c);
-        view.setPadding(dp(8),dp(9),dp(8),dp(8));
+        view.setPadding(dp(7),dp(6),dp(7),dp(5));
         LinearLayout header=new LinearLayout(c);header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand=new TextView(c);brand.setText("AURORA");brand.setTextColor(0xffeee5ff);
-        brand.setTextSize(15);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        header.addView(brand,new LinearLayout.LayoutParams(0,dp(42),1));
+        status=new TextView(c);status.setTextColor(0xffd6c8ef);status.setTextSize(11);
+        status.setGravity(Gravity.CENTER_VERTICAL);status.setSingleLine(true);
+        status.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        header.addView(status,new LinearLayout.LayoutParams(0,dp(36),1));
         selector=button(mode.title,0xff513876);
         selector.setTextSize(12);selector.setOnClickListener(v->actions.modeChanged(mode.next()));
-        header.addView(selector,new LinearLayout.LayoutParams(dp(158),dp(42)));
-        view.addView(header,new LinearLayout.LayoutParams(-1,dp(42)));
-        status=new TextView(c);status.setTextColor(0xffd6c8ef);status.setTextSize(11);
-        status.setMinHeight(dp(20));view.addView(status,new LinearLayout.LayoutParams(-1,-2));
+        header.addView(selector,new LinearLayout.LayoutParams(dp(128),dp(36)));
+        view.addView(header,new LinearLayout.LayoutParams(-1,dp(38)));
         rows=new LinearLayout(c);rows.setOrientation(LinearLayout.VERTICAL);
         view.addView(rows,new LinearLayout.LayoutParams(-1,-2));
         renderKeys();
@@ -51,32 +48,42 @@ final class LabKeyboard {
         view.post(this::refreshStatus);
     }
     void updateMaterial(MaterialMode m, boolean nativeBlur) {
+        boolean changed=mode!=m;
         mode=m;view.setMaterial(m,nativeBlur);selector.setText(m.title);refreshStatus();
+        if(changed)renderKeys();
         view.post(this::refreshStatus);
     }
-    private void refreshStatus(){status.setText(view.activeDescription());}
+    private void refreshStatus(){
+        String description=view.activeDescription();
+        status.setText(description);
+        selector.setContentDescription(mode.title+" · "+description+" · trocar material");
+    }
     private int dp(float n){return Math.round(n*ctx.getResources().getDisplayMetrics().density);}
     private Button button(String label,int color) {
         Button b=new Button(ctx);
-        b.setAllCaps(false);b.setText(label);b.setTextSize(17);b.setTextColor(Color.WHITE);
+        b.setAllCaps(false);b.setText(label);b.setTextSize(17);b.setTextColor(0xfff9f4ff);
+        b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);
         b.setPadding(0,0,0,0);b.setGravity(Gravity.CENTER);
         b.setStateListAnimator(null);
-        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{color,(color&0xffffff)|0xc4000000});
-        g.setCornerRadius(dp(12));g.setStroke(dp(1),0x59D6BFFF);
+        boolean meta=color==0xff513876||color==0xff513776;
+        int top=meta?0xB06F4B9B:mode==MaterialMode.LENS?0x80624792:0x78583A80;
+        int bottom=meta?0x98482F72:0x641C102E;
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{top,bottom});
+        g.setCornerRadius(dp(10));g.setStroke(Math.max(1,dp(.55f)),meta?0x68EBD8FF:0x35D9C4FF);
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55E2D5FF),g,null));
         return b;
     }
     private LinearLayout row(){
         LinearLayout r=new LinearLayout(ctx);r.setGravity(Gravity.CENTER);
-        rows.addView(r,new LinearLayout.LayoutParams(-1,dp(49)));return r;
+        rows.addView(r,new LinearLayout.LayoutParams(-1,dp(47)));return r;
     }
     private void key(LinearLayout row,String label,String accessibility,float weight,Runnable cb,boolean meta) {
         Button b=button(label,meta?0xff513776:0xff35254e);
         b.setContentDescription(accessibility);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(43),weight);
-        p.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(b,p);
+        p.setMargins(dp(2),dp(2),dp(2),dp(2));row.addView(b,p);
         b.setOnClickListener(v->cb.run());
     }
     private void characters(LinearLayout row,String letters){

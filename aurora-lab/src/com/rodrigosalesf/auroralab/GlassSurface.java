@@ -16,7 +16,7 @@ import android.widget.LinearLayout;
 
 final class GlassSurface extends LinearLayout {
     private MaterialMode mode=MaterialMode.FROST;
-    private boolean nativeBlur, shaderFailed;
+    private boolean nativeBlur, shaderFailed, imeSurface;
     private final Paint base=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glow=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -24,7 +24,7 @@ final class GlassSurface extends LinearLayout {
     private Object lens;
     private final int accent;
     private int cachedWidth, cachedHeight;
-    private boolean cachedBlur;
+    private boolean cachedBlur,cachedIme;
     private MaterialMode cachedMode;
 
     GlassSurface(Context c) {
@@ -33,9 +33,12 @@ final class GlassSurface extends LinearLayout {
         setWillNotDraw(false);
         accent=Build.VERSION.SDK_INT>=31 ? c.getColor(android.R.color.system_accent1_400) : 0xffa487e8;
         rim.setStyle(Paint.Style.STROKE);
-        rim.setStrokeWidth(dp(1));
+        rim.setStrokeWidth(dp(.65f));
     }
 
+    void setImeSurface(boolean enabled){
+        if(imeSurface!=enabled){imeSurface=enabled;invalidate();}
+    }
     void setMaterial(MaterialMode m, boolean blur) {
         if(mode!=m || nativeBlur!=blur) { mode=m; nativeBlur=blur; invalidate(); }
     }
@@ -44,10 +47,10 @@ final class GlassSurface extends LinearLayout {
         return p!=null && p.isPowerSaveMode();
     }
     String activeDescription() {
-        if(mode==MaterialMode.FROST) return nativeBlur ? "Desfoque solicitado ao sistema" : "Frosted • fallback local";
+        if(mode==MaterialMode.FROST) return nativeBlur ? "Blur do sistema" : "Frosted · local";
         if(mode==MaterialMode.LENS) return Build.VERSION.SDK_INT>=33 && isHardwareAccelerated() && !saver() && !shaderFailed
-                ? "AGSL • refração do padrão local" : "Shader indisponível • fallback";
-        return saver() || !ValueAnimator.areAnimatorsEnabled() ? "Aurora • estático" : "Aurora • acento do sistema";
+                ? "AGSL · padrão local" : "Shader · fallback";
+        return saver() || !ValueAnimator.areAnimatorsEnabled() ? "Aurora · estático" : "Aurora · dinâmico";
     }
     private float dp(float n) { return n*getResources().getDisplayMetrics().density; }
     private static int mix(int a,int b,float s) {
@@ -59,26 +62,27 @@ final class GlassSurface extends LinearLayout {
         super.onDraw(c);
         int w=getWidth(), h=getHeight();
         if(w<=0||h<=0) return;
-        float corner=Math.min(dp(22),h*.22f);
-        if(cachedWidth!=w||cachedHeight!=h||cachedMode!=mode||cachedBlur!=nativeBlur) {
+        float corner=Math.min(dp(16),h*.22f);
+        if(cachedWidth!=w||cachedHeight!=h||cachedMode!=mode||cachedBlur!=nativeBlur||cachedIme!=imeSurface) {
             int a=mode==MaterialMode.FROST&&nativeBlur?155:255;
-            base.setShader(new LinearGradient(0,0,w,h,alpha(mix(0xff261a40,accent,.13f),a),
-                    alpha(mix(0xff130e22,accent,.065f),a),Shader.TileMode.CLAMP));
-            rim.setShader(new LinearGradient(0,0,w,h,new int[]{0xA0FFFFFF,0x20FFFFFF,0x55D9BFFF},null,Shader.TileMode.CLAMP));
+            base.setShader(new LinearGradient(0,0,w,h,alpha(mix(0xff291642,accent,.13f),a),
+                    alpha(mix(0xff1c102e,accent,.035f),a),Shader.TileMode.CLAMP));
+            rim.setShader(new LinearGradient(0,0,w,h,new int[]{0x64EAD8FF,0x15D3B6F8,0x12D9BFFF},null,Shader.TileMode.CLAMP));
             glow.setShader(new RadialGradient(w*.5f,h*.35f,Math.max(w,h)*.55f,
                     new int[]{0x659677E8,0x10B68AEA,0x00B68AEA},null,Shader.TileMode.CLAMP));
             auroraClip.reset();
-            auroraClip.addRoundRect(0,0,w,h,corner,corner,android.graphics.Path.Direction.CW);
-            cachedWidth=w;cachedHeight=h;cachedMode=mode;cachedBlur=nativeBlur;
+            float bot=imeSurface?0:corner;
+            auroraClip.addRoundRect(0,0,w,h,new float[]{corner,corner,corner,corner,bot,bot,bot,bot},android.graphics.Path.Direction.CW);
+            cachedWidth=w;cachedHeight=h;cachedMode=mode;cachedBlur=nativeBlur;cachedIme=imeSurface;
         }
         boolean drawShader=mode==MaterialMode.LENS&&Build.VERSION.SDK_INT>=33&&c.isHardwareAccelerated()&&!saver()&&!shaderFailed;
         if(drawShader) {
             try {
                 if(lens==null)lens=Api33.create();
-                Api33.draw(lens,c,w,h,corner,accent);
+                Api33.draw(lens,c,w,h,corner,imeSurface?0:corner,accent);
             }catch(RuntimeException|LinkageError ex){shaderFailed=true;lens=null;drawShader=false;}
         }
-        if(!drawShader) c.drawRoundRect(0,0,w,h,corner,corner,base);
+        if(!drawShader) c.drawPath(auroraClip,base);
         if(mode==MaterialMode.AURORA) {
             boolean animate=!saver()&&ValueAnimator.areAnimatorsEnabled();
             float move=animate?(float)Math.sin(SystemClock.uptimeMillis()%10000L/10000.0*Math.PI*2)*w*.20f:0;
@@ -89,22 +93,21 @@ final class GlassSurface extends LinearLayout {
             c.restoreToCount(save);
             if(animate&&isShown()&&getWindowVisibility()==VISIBLE) postInvalidateDelayed(67);
         }
-        float inset=dp(.5f);
-        c.drawRoundRect(inset,inset,w-inset,h-inset,corner,corner,rim);
+        c.drawPath(auroraClip,rim);
     }
 
     private static final class Api33 {
         // A synthetic colour field owned by this app is sampled along the rounded SDF rim.
         // No screenshot or sampling of another app occurs.
         private static final String SOURCE=
-          "uniform float2 size; uniform float radius; uniform float3 accent;"
+          "uniform float2 size; uniform float radius; uniform float bottomRadius; uniform float3 accent;"
           +"float3 pattern(float2 uv){"
           +"float stripes=0.5+0.5*sin(uv.x*20.0+uv.y*8.0);"
           +"float2 q=uv-float2(0.78,0.10); float glow=exp(-7.0*dot(q,q));"
-          +"return mix(float3(0.075,0.055,0.14),accent,0.10+0.09*stripes+0.27*glow);}"
+          +"float3 violet=mix(accent,float3(0.46,0.23,0.75),0.58);return mix(float3(0.10,0.045,0.19),violet,0.08+0.07*stripes+0.20*glow);}"
           +"half4 main(float2 p){"
-          +"float2 q=abs(p-size*0.5)-(size*0.5-float2(radius));"
-          +"float d=length(max(q,float2(0.0)))+min(max(q.x,q.y),0.0)-radius;"
+          +"float rad=p.y<size.y*0.5?radius:bottomRadius;float2 q=abs(p-size*0.5)-(size*0.5-float2(rad));"
+          +"float d=length(max(q,float2(0.0)))+min(max(q.x,q.y),0.0)-rad;"
           +"float e=clamp(1.0+d/max(radius,1.0),0.0,1.0);"
           +"float2 n=sign(p-size*0.5)*max(q,float2(0.001));"
           +"n=n/max(length(n),0.001);"
@@ -112,15 +115,16 @@ final class GlassSurface extends LinearLayout {
           +"float3 color=pattern(clamp(uv-off,float2(0.0),float2(1.0)));"
           +"color.r=pattern(clamp(uv-off*1.13,float2(0.0),float2(1.0))).r;"
           +"color.b=pattern(clamp(uv-off*0.86,float2(0.0),float2(1.0))).b;"
-          +"color=mix(color,float3(1.0),e*e*(0.08+0.15*(1.0-uv.y)));"
+          +"color=mix(color,float3(1.0),e*e*(0.04+0.09*(1.0-uv.y)));"
           +"float a=1.0-smoothstep(-1.0,0.5,d);return half4(half3(color*a),half(a));}";
         final RuntimeShader shader=new RuntimeShader(SOURCE);
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         static Object create(){return new Api33();}
-        static void draw(Object instance,Canvas c,int w,int h,float r,int a) {
+        static void draw(Object instance,Canvas c,int w,int h,float r,float bot,int a) {
             Api33 s=(Api33)instance;
             s.shader.setFloatUniform("size",(float)w,(float)h);
             s.shader.setFloatUniform("radius",r);
+            s.shader.setFloatUniform("bottomRadius",bot);
             s.shader.setFloatUniform("accent",Color.red(a)/255f,Color.green(a)/255f,Color.blue(a)/255f);
             s.paint.setShader(s.shader);c.drawRect(0,0,w,h,s.paint);
         }

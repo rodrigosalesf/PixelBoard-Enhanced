@@ -10,7 +10,9 @@
     <style name="LabImeTheme" parent="android:style/Theme.Material.InputMethod">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:navigationBarColor">#201635</item>
+        <item name="android:navigationBarColor">#1C102E</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:colorAccent">#C8B3FF</item>
     </style>
     <style name="LabDialogTheme" parent="android:style/Theme.Material.Dialog.NoActionBar">

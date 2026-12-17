@@ -1,4 +1,4 @@
-# Aurora Glass Lab 0.1.0
+# Aurora Glass Lab 0.2.0
 
 Fully independent Android IME and material test application. No dependency on
 Gboard, PixelBoard, patch infrastructure, screenshots, clipboard, networking,
@@ -30,3 +30,7 @@ dialog, enable Lab IME via system settings, select it, type and erase sample tex
 switch modes, test in light/dark apps and rotate, try battery saver. Return to
 the original keyboard using the globe button or system picker. Screenshots should
 show only disposable test text. The local pattern is not captured from another app.
+
+## 0.2.0
+
+Addresses physical-device feedback: compact material header, violet translucent keycaps, softer panel edge and navigation safe area. Insets are combined with panel position and only the overlapping region is reserved, with a conservative fallback when the IME decor supplies zero insets. The system navigation buttons remain visible.
