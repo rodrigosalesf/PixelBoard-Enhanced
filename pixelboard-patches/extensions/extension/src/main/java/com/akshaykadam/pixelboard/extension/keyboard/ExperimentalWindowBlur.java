@@ -57,10 +57,13 @@ final class ExperimentalWindowBlur {
                     return false;
                 }
                 TypedValue translucent = new TypedValue();
+                TypedValue floating = new TypedValue();
                 Context context = candidate.getContext();
                 WindowManager manager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
                 if (!context.getTheme().resolveAttribute(android.R.attr.windowIsTranslucent,
-                        translucent, true) || translucent.data == 0 || manager == null
+                        translucent, true) || translucent.data == 0
+                        || !context.getTheme().resolveAttribute(android.R.attr.windowIsFloating,
+                                floating, true) || floating.data == 0 || manager == null
                         || !manager.isCrossWindowBlurEnabled()) {
                     state.release();
                     return false;
