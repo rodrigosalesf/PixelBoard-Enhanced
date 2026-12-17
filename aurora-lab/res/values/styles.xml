@@ -1,0 +1,23 @@
+<resources>
+    <style name="LabTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#C8B3FF</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#161126</item>
+        <item name="android:navigationBarColor">#161126</item>
+        <item name="android:windowBackground">#161126</item>
+    </style>
+    <style name="LabImeTheme" parent="android:style/Theme.Material.InputMethod">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#201635</item>
+        <item name="android:colorAccent">#C8B3FF</item>
+    </style>
+    <style name="LabDialogTheme" parent="android:style/Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowBackground">@drawable/glass_window</item>
+        <item name="android:colorAccent">#C8B3FF</item>
+    </style>
+</resources>

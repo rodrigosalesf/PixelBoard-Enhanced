@@ -1,0 +1,29 @@
+name: Aurora Glass Lab APK
+on:
+  push:
+    branches: [experiment/aurora-ime-lab]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build and verify independent APK
+        run: bash aurora-lab/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aurora-glass-lab-apk
+          path: aurora-lab/build/dist/*
+          if-no-files-found: error
